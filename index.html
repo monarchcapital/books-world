@@ -11,7 +11,7 @@
   <title>Ria’s Library · Formyria</title>
   <link rel="stylesheet" href="./formyria.css?v=14">
   <link rel="stylesheet" href="./castle.css?v=14">
-  <script src="./formyria.mjs?v=15" type="module"></script>
+  <script src="./formyria.mjs?v=16" type="module"></script>
 </head>
 <body data-library-api="https://rias-library.nutmegarbor1.chatgpt.site">
   <header class="topbar">
@@ -246,8 +246,10 @@
             <div class="office-actions">
               <label class="outline file-choice">Upload books<input id="admin-files" type="file" accept=".pdf,.epub" multiple></label>
               <label class="outline file-choice">Upload folder<input id="admin-folder" type="file" multiple webkitdirectory></label>
+              <button class="outline" id="import-classic-fiction" type="button">Import next classics</button>
               <button class="outline" id="admin-refresh" type="button">Refresh collection</button>
             </div>
+            <p id="classic-import-status" class="form-status" role="status"></p>
             <p id="admin-upload-status" class="form-status" role="status"></p>
             <progress id="admin-upload-progress" max="100" value="0" hidden aria-label="Book upload progress"></progress>
             <div id="admin-upload-failures"></div>

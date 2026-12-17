@@ -1188,6 +1188,27 @@ async function openOffice() {
 $('#office-button').addEventListener('click', openOffice);
 $('#tour-office').addEventListener('click', openOffice);
 $('#compact-office').addEventListener('click', openOffice);
+$('#import-classic-fiction').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const message = $('#classic-import-status');
+  button.disabled = true;
+  status(message, 'Checking Project Gutenberg for new classics…');
+  try {
+    const result = await request('/api/admin/fiction-import', { method: 'POST' });
+    const count = result.imported.length;
+    if (count) {
+      await loadCatalogue();
+      $('#admin-refresh').click();
+    }
+    const summary = count ? `Added ${count} ${count === 1 ? 'classic' : 'classics'}. Fiction now has ${result.fictionBooks} books.` : '';
+    const outcome = {
+      already_running: 'A classics import is already running.', caught_up: 'The catalog has no new eligible titles.',
+      storage_full: 'The library has reached its storage limit.', temporary_error: result.detail || 'The import paused. Try again shortly.',
+    }[result.status];
+    status(message, [summary, outcome].filter(Boolean).join(' ') || 'No new eligible titles in this batch.', result.status === 'temporary_error');
+  } catch (error) { status(message, error.message, true); }
+  finally { button.disabled = false; }
+});
 $('#mark-read').addEventListener('click', async () => {
   try {
     await request('/api/admin/notifications', { method: 'POST' });
