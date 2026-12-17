@@ -12,6 +12,9 @@ const passwordForm = $('#password-form');
 const accessStatus = $('#access-status');
 const officeStatus = $('#office-status');
 const catalogueStatus = $('#catalogue-status');
+const catalogueFallback = $('#catalogue-fallback');
+const catalogueWeLib = $('#catalogue-welib');
+let catalogueReady = false;
 let tour;
 let tourLoading;
 let tourFailed = false;
@@ -685,6 +688,9 @@ function closeLibrary(message = '') {
   closeDialog($('#world-activity-dialog'));
   academy?.reset();
   setSession(null, null);
+  catalogueReady = false;
+  catalogueFallback.hidden = true;
+  catalogueWeLib.removeAttribute('href');
   state.books = [];
   state.categories.clear();
   tour?.setBooks([]);
@@ -1006,6 +1012,7 @@ async function loadCatalogue() {
     const result = await request('/api/catalog');
     if (!state.account) return;
     state.books = result.books;
+    catalogueReady = true;
     tour?.setBooks(state.books);
     state.categories = new Map(result.categories.map(category => [category.id, category.name]));
     const select = $('#genre-filter');
@@ -1020,18 +1027,28 @@ async function loadCatalogue() {
 }
 
 function renderShelves() {
-  const words = $('#book-search').value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+  const query = $('#book-search').value.trim();
+  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const genre = $('#genre-filter').value;
   const format = $('#format-filter').value;
-  const books = state.books.filter(book => {
-    if ((genre && book.genre !== genre) || (format && book.format !== format)) return false;
+  const matches = words.length ? state.books.filter(book => {
     const text = [book.title, book.author, state.categories.get(book.genre), book.subgenre, ...(book.tags || [])].join(' ').toLocaleLowerCase();
     return words.every(word => text.includes(word));
-  });
+  }) : state.books;
+  const books = matches.filter(book => (!genre || book.genre === genre) && (!format || book.format === format));
+  catalogueFallback.hidden = !catalogueReady || !query || matches.length > 0;
+  if (catalogueFallback.hidden) catalogueWeLib.removeAttribute('href');
+  else {
+    const address = new URL('https://welib.gl/search');
+    address.searchParams.set('q', query);
+    catalogueWeLib.href = address.href;
+  }
   const results = document.createDocumentFragment();
   for (const book of books) results.append(bookButton(book));
   $('#shelf-display').replaceChildren(results);
-  const message = books.length ? `${books.length} ${books.length === 1 ? 'book' : 'books'}` : state.books.length ? 'No books match those filters.' : 'No books have been added to the private shelves yet.';
+  const message = books.length ? `${books.length} ${books.length === 1 ? 'book' : 'books'}`
+    : !catalogueFallback.hidden ? 'No matching book in the library.'
+    : state.books.length ? 'No books match those filters.' : 'No books have been added to the private shelves yet.';
   status(catalogueStatus, message);
 }
 
@@ -1061,12 +1078,16 @@ $('#more-new-books').addEventListener('click', () => {
 
 async function openBookRequests(control) {
   const dialog = $('#book-requests-dialog');
+  const title = $('#book-search').value.trim();
+  const fallback = control.hasAttribute('data-catalogue-fallback');
+  const source = fallback ? catalogueWeLib.href : '';
+  const format = fallback ? $('#format-filter').value || 'either' : '';
   const menu = $('#tour-menu-dialog');
   closeDialog(menu);
   openDialog(dialog);
   try {
     if (!showBookRequests) {
-      const { bookRequestDesk } = await import('./book-requests.mjs?v=11');
+      const { bookRequestDesk } = await import('./book-requests.mjs?v=12');
       showBookRequests ??= bookRequestDesk({
         request, status, loadCatalogue, account: () => state.account, books: () => state.books,
         openBook: book => { closeDialog(dialog); goToReadingDesk(book); },
@@ -1074,7 +1095,7 @@ async function openBookRequests(control) {
     }
     if (state.account?.role === 'admin' && !state.books.length) await loadCatalogue();
     if (state.account && isDialogOpen(dialog)) {
-      showBookRequests(control.hasAttribute('data-new-request'), $('#book-search').value.trim());
+      showBookRequests(control.hasAttribute('data-new-request'), { title, source, format });
     }
   } catch (error) { status($('#book-request-status'), error.message, true); }
 }

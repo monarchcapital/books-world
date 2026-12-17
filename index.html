@@ -11,7 +11,7 @@
   <title>Ria’s Library · Formyria</title>
   <link rel="stylesheet" href="./formyria.css?v=14">
   <link rel="stylesheet" href="./castle.css?v=14">
-  <script src="./formyria.mjs?v=14" type="module"></script>
+  <script src="./formyria.mjs?v=15" type="module"></script>
 </head>
 <body data-library-api="https://rias-library.nutmegarbor1.chatgpt.site">
   <header class="topbar">
@@ -201,6 +201,10 @@
           <label>Format<select id="format-filter"><option value="">All formats</option><option value="pdf">PDF</option><option value="epub">EPUB</option></select></label>
         </div>
         <p id="catalogue-status" class="form-status" role="status"></p>
+        <div id="catalogue-fallback" class="office-actions shelf-actions" hidden>
+          <a id="catalogue-welib" class="outline" target="_blank" rel="noopener noreferrer">Search WeLib</a>
+          <button class="brass" type="button" data-book-requests data-new-request data-catalogue-fallback>Request this book</button>
+        </div>
         <div id="shelf-display" class="bookcase"></div>
       </section>
       <section class="layout shelves" id="new-books" aria-labelledby="new-books-title" hidden>

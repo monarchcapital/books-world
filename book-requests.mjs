@@ -202,9 +202,13 @@ export function bookRequestDesk({ request, account, books, loadCatalogue, openBo
     form.reset();
     status(feedback);
   });
-  return (newRequest, title = '') => {
+  return (newRequest, { title = '', source = '', format = '' } = {}) => {
     detail.open = newRequest;
-    if (newRequest) form.elements.title.value = title;
+    if (newRequest) {
+      form.elements.title.value = title.slice(0, form.elements.title.maxLength);
+      form.elements.source.value = source.length <= form.elements.source.maxLength ? source : '';
+      if (format) form.elements.format.value = format;
+    }
     refresh().catch(error => status(feedback, error.message, true));
   };
 }
